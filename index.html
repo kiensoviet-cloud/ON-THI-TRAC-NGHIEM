@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ôn Thi Trắc Nghiệm Online</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#243047}
+header{background:#173b70;color:white;padding:25px 18px;text-align:center}
+header h1{margin:0 0 8px;font-size:25px}
+header p{margin:0;color:#d7e5fa}
+.container{max-width:850px;margin:28px auto;padding:0 16px}
+.panel{background:white;border-radius:15px;padding:24px;margin-bottom:20px;box-shadow:0 3px 15px #172c4d12}
+h2{margin-top:0;color:#173b70}
+select,button{font-size:15px;padding:12px;border-radius:9px}
+select{width:100%;border:1px solid #d5ddeb;background:white;margin:8px 0 16px}
+button{border:0;background:#2059a3;color:white;cursor:pointer;font-weight:bold}
+button:hover{opacity:.88}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{width:100%;margin-top:10px}
+.option{display:block;width:100%;text-align:left;background:#f4f7fc;color:#26364f;border:1px solid #dce4f0;margin:10px 0;font-weight:normal}
+.option.selected{border:2px solid #2873c8;background:#e8f2ff}
+.option.correct{background:#e3f7e9;border:2px solid #299c55;color:#176b35}
+.option.wrong{background:#fff0ef;border:2px solid #dc514a;color:#a62e29}
+.muted{color:#75839a;font-size:14px}
+.progress{height:8px;background:#e8edf5;border-radius:10px;overflow:hidden;margin:15px 0}
+.progress div{height:100%;background:#2873c8;width:0;transition:.2s}
+.topline{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.question{font-size:19px;line-height:1.5;font-weight:bold;margin:22px 0}
+.actions{display:flex;gap:10px;margin-top:18px}
+.actions button{flex:1}
+.hidden{display:none}
+.result{text-align:center}
+.score{font-size:48px;font-weight:bold;color:#2059a3;margin:12px}
+.review-item{border-top:1px solid #e5eaf2;padding:15px 0;line-height:1.6}
+footer{text-align:center;color:#8994a7;padding:20px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>ÔN THI TRẮC NGHIỆM ONLINE</h1>
+<p>Hệ thống luyện tập và kiểm tra kiến thức trực tuyến</p>
+</header>
+
+<div class="container">
+<section class="panel" id="home">
+<h2>Chọn nội dung ôn tập</h2>
+<p class="muted">Lựa chọn môn học và số lượng câu hỏi cho mỗi lượt.</p>
+<label>Môn học</label>
+<select id="subject">
+<option value="all">Tất cả môn học</option>
+<option value="law">Pháp luật</option>
+<option value="police">Nghiệp vụ Công an</option>
+<option value="english">Tiếng Anh</option>
+</select>
+<label>Số lượng câu hỏi</label>
+<select id="amount">
+<option value="5">5 câu</option>
+<option value="10">10 câu</option>
+<option value="all">Toàn bộ câu hỏi</option>
+</select>
+<button class="primary" onclick="startQuiz()">BẮT ĐẦU LÀM BÀI</button>
+</section>
+
+<section class="panel hidden" id="quiz">
+<div class="topline">
+<strong id="counter"></strong>
+<strong id="timer">00:00</strong>
+</div>
+<div class="progress"><div id="bar"></div></div>
+<div class="question" id="question"></div>
+<div id="answers"></div>
+<div class="actions">
+<button onclick="previousQuestion()" id="prev">CÂU TRƯỚC</button>
+<button onclick="nextQuestion()" id="next">CÂU TIẾP</button>
+</div>
+<button class="primary" onclick="submitQuiz()">NỘP BÀI</button>
+</section>
+
+<section class="panel hidden result" id="result">
+<h2>KẾT QUẢ BÀI THI</h2>
+<div class="score" id="score"></div>
+<p id="summary"></p>
+<button onclick="showReview()">XEM LẠI ĐÁP ÁN</button>
+<button onclick="retryWrong()">LÀM LẠI CÂU SAI</button>
+<button onclick="goHome()">VỀ TRANG CHỦ</button>
+</section>
+
+<section class="panel hidden" id="review">
+<h2>CHI TIẾT ĐÁP ÁN</h2>
+<div id="reviewList"></div>
+<button class="primary" onclick="goHome()">VỀ TRANG CHỦ</button>
+</section>
+</div>
+<footer>Ôn thi trắc nghiệm trực tuyến | Phiên bản 1.0</footer>
+
+<script>
+const bank = [
+{subject:"law",q:"Văn bản quy phạm pháp luật là gì?",a:["Văn bản có chứa quy phạm pháp luật","Mọi văn bản hành chính","Văn bản trao đổi nội bộ","Văn bản cá nhân"],c:0},
+{subject:"law",q:"Hiến pháp là văn bản có vị trí như thế nào trong hệ thống pháp luật?",a:["Văn bản dưới luật","Văn bản có hiệu lực pháp lý cao nhất","Văn bản hành chính","Văn bản hướng dẫn"],c:1},
+{subject:"law",q:"Nguyên tắc cơ bản trong xử lý vi phạm pháp luật là gì?",a:["Tùy nghi xử lý","Đúng người, đúng hành vi, đúng pháp luật","Chỉ xử lý bằng hình sự","Không cần chứng cứ"],c:1},
+{subject:"law",q:"Cơ quan nào thực hiện quyền xét xử ở Việt Nam?",a:["Tòa án nhân dân","Viện kiểm sát","Cơ quan điều tra","Ủy ban nhân dân"],c:0},
+{subject:"police",q:"Mục tiêu quan trọng của công tác phòng ngừa tội phạm là gì?",a:["Chỉ xử lý sau khi xảy ra","Ngăn ngừa, hạn chế nguyên nhân và điều kiện phát sinh tội phạm","Chỉ thống kê tội phạm","Chỉ tuyên truyền"],c:1},
+{subject:"police",q:"Trong công tác điều tra, chứng cứ có vai trò gì?",a:["Làm căn cứ xác định sự thật vụ án","Chỉ dùng để tham khảo","Không cần thiết","Chỉ dùng khi xét xử"],c:0},
+{subject:"police",q:"CBCS là cách viết tắt của cụm từ nào?",a:["Cán bộ chiến sĩ","Cán bộ chuyên sâu","Chiến binh cơ sở","Công an cơ sở"],c:0},
+{subject:"police",q:"Mục đích của công tác nắm tình hình là gì?",a:["Phát hiện, đánh giá và dự báo tình hình","Chỉ lập báo cáo","Chỉ thu thập số liệu","Thay thế công tác điều tra"],c:0},
+{subject:"english",q:"Choose the correct meaning of 'Security'.",a:["An ninh","Giáo dục","Kinh tế","Du lịch"],c:0},
+{subject:"english",q:"What is the plural of 'child'?",a:["Childs","Children","Childes","Childrens"],c:1},
+{subject:"english",q:"Choose the correct sentence.",a:["He go to work.","He goes to work.","He going work.","He gone work."],c:1},
+{subject:"english",q:"What does 'Please wait' mean?",a:["Vui lòng chờ","Vui lòng đi","Xin chào","Tạm biệt"],c:0}
+];
+
+let questions=[],answers=[],index=0,startTime=0,timerInterval=null,wrongQuestions=[];
+const $=id=>document.getElementById(id);
+function shuffle(arr){
+let a=[...arr];
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
+return a;
+}
+function startQuiz(custom=null){
+let subject=$("subject").value;
+let pool=custom||bank.filter(q=>subject==="all"||q.subject===subject);
+if(!pool.length){alert("Chưa có câu hỏi trong môn học này.");return;}
+let amount=$("amount").value;
+questions=shuffle(pool).slice(0,amount==="all"?pool.length:Math.min(Number(amount),pool.length));
+questions=questions.map(q=>{
+let options=shuffle(q.a.map((v,i)=>({text:v,correct:i===q.c})));
+return {...q,options,correct:options.findIndex(x=>x.correct)};
+});
+answers=Array(questions.length).fill(null);
+index=0;startTime=Date.now();
+$("home").classList.add("hidden");
+$("result").classList.add("hidden");
+$("review").classList.add("hidden");
+$("quiz").classList.remove("hidden");
+clearInterval(timerInterval);
+timerInterval=setInterval(updateTimer,1000);
+renderQuestion();
+}
+function updateTimer(){
+let s=Math.floor((Date.now()-startTime)/1000);
+$("timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+}
+function renderQuestion(){
+let q=questions[index];
+$("counter").textContent=`Câu ${index+1}/${questions.length}`;
+$("bar").style.width=((index+1)/questions.length*100)+"%";
+$("question").textContent=q.q;
+$("answers").innerHTML="";
+q.options.forEach((o,i)=>{
+let b=document.createElement("button");
+b.className="option"+(answers[index]===i?" selected":"");
+b.textContent=String.fromCharCode(65+i)+". "+o.text;
+b.onclick=()=>{answers[index]=i;renderQuestion();};
+$("answers").appendChild(b);
+});
+$("prev").disabled=index===0;
+$("next").textContent=index===questions.length-1?"CÂU CUỐI":"CÂU TIẾP";
+}
+function previousQuestion(){if(index>0){index--;renderQuestion();}}
+function nextQuestion(){if(index<questions.length-1){index++;renderQuestion();}}
+function submitQuiz(){
+let unanswered=answers.filter(a=>a===null).length;
+if(unanswered&&!confirm(`Bạn còn ${unanswered} câu chưa trả lời. Vẫn nộp bài?`))return;
+clearInterval(timerInterval);
+let correct=questions.filter((q,i)=>answers[i]===q.correct).length;
+wrongQuestions=questions.filter((q,i)=>answers[i]!==q.correct);
+let score=correct/questions.length*10;
+$("quiz").classList.add("hidden");
+$("result").classList.remove("hidden");
+$("score").textContent=score.toFixed(2)+"/10";
+$("summary").textContent=`Đúng ${correct}/${questions.length} câu · Sai ${questions.length-correct} câu · Thời gian ${$("timer").textContent}`;
+}
+function showReview(){
+$("result").classList.add("hidden");
+$("review").classList.remove("hidden");
+$("reviewList").innerHTML="";
+questions.forEach((q,i)=>{
+let div=document.createElement("div");
+div.className="review-item";
+let chosen=answers[i]===null?"Chưa trả lời":q.options[answers[i]].text;
+div.innerHTML=`<strong>Câu ${i+1}: ${q.q}</strong><br>
+<span style="color:${answers[i]===q.correct?"#21834b":"#c43d36"}">Bạn chọn: ${chosen}</span><br>
+<span style="color:#21834b">Đáp án đúng: ${q.options[q.correct].text}</span>`;
+$("reviewList").appendChild(div);
+});
+}
+function retryWrong(){
+if(!wrongQuestions.length){alert("Chúc mừng! Bạn không có câu sai.");return;}
+startQuiz(wrongQuestions);
+}
+function goHome(){
+clearInterval(timerInterval);
+$("quiz").classList.add("hidden");
+$("result").classList.add("hidden");
+$("review").classList.add("hidden");
+$("home").classList.remove("hidden");
+}
+</script>
+</body>
+</html>
